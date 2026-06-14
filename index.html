@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spoiler-Free World Cup 2026</title>
+
+<style>
+  :root{
+    --bg:#0f1419; --card:#1a2129; --card2:#222b35; --line:#2d3742;
+    --text:#e7edf3; --muted:#90a0b0; --accent:#2dd4a7; --accent2:#1f9e7c;
+    --itv:#ffd400; --warn:#f0a020;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.5}
+  header{padding:24px 16px 8px;text-align:center;border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:1.5rem}
+  header h1 .em{color:var(--accent)}
+  header p{margin:6px 0 0;color:var(--muted);font-size:.9rem}
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+  .controls input[type=text]{flex:1;min-width:160px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);
+    background:var(--card);color:var(--text);font-size:.95rem}
+  select{padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:.9rem}
+  .toggle{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:.85rem;cursor:pointer;user-select:none}
+  .toggle input{width:16px;height:16px;accent-color:var(--accent)}
+  .note{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:8px;padding:12px 14px;margin:10px 0 18px;color:var(--muted);font-size:.85rem}
+  .note b{color:var(--text)}
+  .daygroup{margin-bottom:22px}
+  .dayhead{position:sticky;top:0;background:var(--bg);padding:8px 2px;font-size:.95rem;font-weight:600;
+    color:var(--accent);border-bottom:1px solid var(--line);z-index:2}
+  .match{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .match.future{opacity:.62}
+  .mtime{min-width:62px;text-align:center}
+  .mtime .t{font-size:1.05rem;font-weight:700}
+  .mtime .meridian{font-size:.7rem;color:var(--muted)}
+  .mteams{flex:1;min-width:150px}
+  .mteams .vs{font-size:1.02rem;font-weight:600}
+  .mteams .meta{font-size:.78rem;color:var(--muted);margin-top:2px}
+  .badge{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:5px;
+    padding:1px 7px;font-size:.72rem;color:var(--muted);margin-right:6px}
+  .reveal{display:inline-block;background:transparent;border:1px solid var(--warn);color:var(--warn);
+    border-radius:5px;padding:1px 8px;font-size:.72rem;margin-left:2px;cursor:pointer;user-select:none}
+  .reveal:hover{background:var(--warn);color:#111}
+  .watch{background:var(--itv);color:#111;text-decoration:none;font-weight:700;font-size:.85rem;
+    padding:9px 13px;border-radius:8px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+  .watch:hover{filter:brightness(1.05)}
+  .pending{font-size:.8rem;color:var(--warn);font-weight:600;white-space:nowrap;border:1px dashed var(--warn);
+    padding:8px 11px;border-radius:8px}
+  .empty{text-align:center;color:var(--muted);padding:40px 0}
+  footer{text-align:center;color:var(--muted);font-size:.78rem;padding:24px 16px 40px}
+  footer a{color:var(--accent)}
+  @media(max-width:480px){.watch,.pending{width:100%;justify-content:center;text-align:center}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="em">Spoiler-Free</span> World Cup 2026</h1>
+  <p>Every match, in order. Tap a played game to jump straight to ITV's spoiler-free highlights — no searching, no scores.</p>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <input type="text" id="search" placeholder="Filter by team, e.g. England…">
+    <select id="stage">
+      <option value="">All stages</option>
+      <option value="Group">Group stage</option>
+      <option value="R32">Round of 32</option>
+      <option value="R16">Round of 16</option>
+      <option value="QF">Quarter-finals</option>
+      <option value="SF">Semi-finals</option>
+      <option value="3rd">Third place</option>
+      <option value="Final">Final</option>
+    </select>
+    <label class="toggle"><input type="checkbox" id="onlyPlayed"> Only show watchable</label>
+    <label class="toggle"><input type="checkbox" id="showScores"> Show scores</label>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<footer>
+  Schedule data: group stage fixtures &amp; kickoff times. Highlights via
+  <a href="https://www.youtube.com/@ITVSport" target="_blank" rel="noopener">ITV Sport on YouTube</a>.
+  Not affiliated with FIFA or ITV. Built for personal, spoiler-free viewing.
+</footer>
+
+<script>
+// ---- Match data ----------------------------------------------------------
+// utc = kickoff in UTC (the source times were given in GMT/UTC).
+// Browser renders each in the viewer's local timezone automatically.
+const MATCHES = [
+  // ---- Group stage ----
+  ["2026-06-11T19:00Z","Mexico","South Africa","A","Mexico City Stadium","Group"],
+  ["2026-06-12T02:00Z","South Korea","Czechia","A","Estadio Guadalajara","Group"],
+  ["2026-06-12T19:00Z","Canada","Bosnia & Herzegovina","B","Toronto Stadium","Group"],
+  ["2026-06-13T01:00Z","USA","Paraguay","D","Los Angeles Stadium","Group"],
+  ["2026-06-13T19:00Z","Qatar","Switzerland","B","San Francisco Bay Area Stadium","Group"],
+  ["2026-06-13T22:00Z","Brazil","Morocco","C","New York New Jersey Stadium","Group"],
+  ["2026-06-14T01:00Z","Haiti","Scotland","C","Boston Stadium","Group"],
+  ["2026-06-14T04:00Z","Australia","Turkiye","D","BC Place, Vancouver","Group"],
+  ["2026-06-14T17:00Z","Germany","Curacao","E","Houston Stadium","Group"],
+  ["2026-06-14T20:00Z","Netherlands","Japan","F","Dallas Stadium","Group"],
+  ["2026-06-14T23:00Z","Ivory Coast","Ecuador","E","Philadelphia Stadium","Group"],
+  ["2026-06-15T02:00Z","Sweden","Tunisia","F","Estadio Monterrey","Group"],
+  ["2026-06-15T16:00Z","Spain","Cape Verde","H","Atlanta Stadium","Group"],
+  ["2026-06-15T19:00Z","Belgium","Egypt","G","BC Place, Vancouver","Group"],
+  ["2026-06-15T22:00Z","Saudi Arabia","Uruguay","H","Miami Stadium","Group"],
+  ["2026-06-16T01:00Z","Iran","New Zealand","G","Los Angeles Stadium","Group"],
+  ["2026-06-16T19:00Z","France","Senegal","I","New York New Jersey Stadium","Group"],
+  ["2026-06-16T22:00Z","Iraq","Norway","I","Boston Stadium","Group"],
+  ["2026-06-17T01:00Z","Argentina","Algeria","J","Kansas City Stadium","Group"],
+  ["2026-06-17T04:00Z","Austria","Jordan","J","San Francisco Bay Area Stadium","Group"],
+  ["2026-06-17T17:00Z","Portugal","DR Congo","K","Houston Stadium","Group"],
+  ["2026-06-17T20:00Z","England","Croatia","L","Dallas Stadium","Group"],
+  ["2026-06-17T23:00Z","Ghana","Panama","L","Toronto Stadium","Group"],
+  ["2026-06-18T02:00Z","Uzbekistan","Colombia","K","Mexico City Stadium","Group"],
+  ["2026-06-18T16:00Z","Czechia","South Africa","A","Atlanta Stadium","Group"],
+  ["2026-06-18T19:00Z","Switzerland","Bosnia & Herzegovina","B","Los Angeles Stadium","Group"],
+  ["2026-06-18T22:00Z","Canada","Qatar","B","BC Place, Vancouver","Group"],
+  ["2026-06-19T01:00Z","Mexico","South Korea","A","Estadio Guadalajara","Group"],
+  ["2026-06-19T19:00Z","USA","Australia","D","Seattle Stadium","Group"],
+  ["2026-06-19T22:00Z","Scotland","Morocco","C","Boston Stadium","Group"],
+  ["2026-06-20T00:30Z","Brazil","Haiti","C","Philadelphia Stadium","Group"],
+  ["2026-06-20T03:00Z","Turkiye","Paraguay","D","San Francisco Bay Area Stadium","Group"],
+  ["2026-06-20T17:00Z","Netherlands","Sweden","F","Houston Stadium","Group"],
+  ["2026-06-20T20:00Z","Germany","Ivory Coast","E","Toronto Stadium","Group"],
+  ["2026-06-21T03:00Z","Ecuador","Curacao","E","Kansas City Stadium","Group"],
+  ["2026-06-21T04:00Z","Tunisia","Japan","F","Estadio Monterrey","Group"],
+  ["2026-06-21T16:00Z","Spain","Saudi Arabia","H","Atlanta Stadium","Group"],
+  ["2026-06-21T19:00Z","Belgium","Iran","G","Los Angeles Stadium","Group"],
+  ["2026-06-21T22:00Z","Uruguay","Cape Verde","H","Miami Stadium","Group"],
+  ["2026-06-22T01:00Z","New Zealand","Egypt","G","BC Place, Vancouver","Group"],
+  ["2026-06-22T17:00Z","Argentina","Austria","J","Dallas Stadium","Group"],
+  ["2026-06-22T21:00Z","France","Iraq","I","Philadelphia Stadium","Group"],
+  ["2026-06-23T00:00Z","Norway","Senegal","I","New York New Jersey Stadium","Group"],
+  ["2026-06-23T03:00Z","Jordan","Algeria","J","San Francisco Bay Area Stadium","Group"],
+  ["2026-06-23T17:00Z","Portugal","Uzbekistan","K","Houston Stadium","Group"],
+  ["2026-06-23T20:00Z","England","Ghana","L","Boston Stadium","Group"],
+  ["2026-06-23T23:00Z","Panama","Croatia","L","Toronto Stadium","Group"],
+  ["2026-06-24T02:00Z","Colombia","DR Congo","K","Estadio Guadalajara","Group"],
+  ["2026-06-24T19:00Z","Switzerland","Canada","B","BC Place, Vancouver","Group"],
+  ["2026-06-24T19:00Z","Bosnia & Herzegovina","Qatar","B","Seattle Stadium","Group"],
+  ["2026-06-24T22:00Z","Scotland","Brazil","C","Miami Stadium","Group"],
+  ["2026-06-24T22:00Z","Morocco","Haiti","C","Atlanta Stadium","Group"],
+  ["2026-06-25T01:00Z","Czechia","Mexico","A","Mexico City Stadium","Group"],
+  ["2026-06-25T01:00Z","South Africa","South Korea","A","Estadio Monterrey","Group"],
+  ["2026-06-25T20:00Z","Ecuador","Germany","E","New York New Jersey Stadium","Group"],
+  ["2026-06-25T20:00Z","Curacao","Ivory Coast","E","Philadelphia Stadium","Group"],
+  ["2026-06-25T23:00Z","Japan","Sweden","F","Dallas Stadium","Group"],
+  ["2026-06-25T23:00Z","Tunisia","Netherlands","F","Kansas City Stadium","Group"],
+  ["2026-06-26T02:00Z","Turkiye","USA","D","Los Angeles Stadium","Group"],
+  ["2026-06-26T02:00Z","Paraguay","Australia","D","San Francisco Bay Area Stadium","Group"],
+  ["2026-06-26T19:00Z","Norway","France","I","Boston Stadium","Group"],
+  ["2026-06-26T19:00Z","Senegal","Iraq","I","Toronto Stadium","Group"],
+  ["2026-06-27T00:00Z","Cape Verde","Saudi Arabia","H","Houston Stadium","Group"],
+  ["2026-06-27T00:00Z","Uruguay","Spain","H","Estadio Guadalajara","Group"],
+  ["2026-06-27T03:00Z","Egypt","Iran","G","Seattle Stadium","Group"],
+  ["2026-06-27T03:00Z","New Zealand","Belgium","G","BC Place, Vancouver","Group"],
+  ["2026-06-27T21:00Z","Panama","England","L","New York New Jersey Stadium","Group"],
+  ["2026-06-27T21:00Z","Croatia","Ghana","L","Philadelphia Stadium","Group"],
+  ["2026-06-27T23:30Z","Colombia","Portugal","K","Miami Stadium","Group"],
+  ["2026-06-27T23:30Z","DR Congo","Uzbekistan","K","Atlanta Stadium","Group"],
+  ["2026-06-28T02:00Z","Algeria","Austria","J","Kansas City Stadium","Group"],
+  ["2026-06-28T02:00Z","Jordan","Argentina","J","Dallas Stadium","Group"],
+
+  // ---- Knockout stage (teams confirmed once groups finish) ----
+  ["2026-06-28T19:00Z",null,null,"","Los Angeles Stadium","R32"],
+  ["2026-06-29T19:00Z",null,null,"","Houston Stadium","R32"],
+  ["2026-06-29T20:30Z",null,null,"","Boston Stadium","R32"],
+  ["2026-06-30T01:00Z",null,null,"","Estadio Monterrey","R32"],
+  ["2026-06-30T17:00Z",null,null,"","Dallas Stadium","R32"],
+  ["2026-06-30T21:00Z",null,null,"","New York New Jersey Stadium","R32"],
+  ["2026-07-01T01:00Z",null,null,"","Mexico City Stadium","R32"],
+  ["2026-07-01T16:00Z",null,null,"","Atlanta Stadium","R32"],
+  ["2026-07-01T20:00Z",null,null,"","Seattle Stadium","R32"],
+  ["2026-07-01T20:00Z",null,null,"","San Francisco Bay Area Stadium","R32"],
+  ["2026-07-02T19:00Z",null,null,"","Los Angeles Stadium","R32"],
+  ["2026-07-02T23:00Z",null,null,"","Toronto Stadium","R32"],
+  ["2026-07-03T03:00Z",null,null,"","BC Place, Vancouver","R32"],
+  ["2026-07-03T18:00Z",null,null,"","Dallas Stadium","R32"],
+  ["2026-07-03T22:00Z",null,null,"","Miami Stadium","R32"],
+  ["2026-07-04T01:30Z",null,null,"","Kansas City Stadium","R32"],
+  ["2026-07-04T17:00Z",null,null,"","Houston Stadium","R16"],
+  ["2026-07-04T21:00Z",null,null,"","Philadelphia Stadium","R16"],
+  ["2026-07-05T20:00Z",null,null,"","New York New Jersey Stadium","R16"],
+  ["2026-07-06T00:00Z",null,null,"","Mexico City Stadium","R16"],
+  ["2026-07-06T19:00Z",null,null,"","Dallas Stadium","R16"],
+  ["2026-07-07T00:00Z",null,null,"","Seattle Stadium","R16"],
+  ["2026-07-07T16:00Z",null,null,"","Atlanta Stadium","R16"],
+  ["2026-07-07T20:00Z",null,null,"","BC Place, Vancouver","R16"],
+  ["2026-07-09T20:00Z",null,null,"","Boston Stadium","QF"],
+  ["2026-07-10T19:00Z",null,null,"","Los Angeles Stadium","QF"],
+  ["2026-07-11T20:00Z",null,null,"","Miami Stadium","QF"],
+  ["2026-07-12T01:00Z",null,null,"","Kansas City Stadium","QF"],
+  ["2026-07-14T19:00Z",null,null,"","Dallas Stadium","SF"],
+  ["2026-07-15T19:00Z",null,null,"","Atlanta Stadium","SF"],
+  ["2026-07-18T21:00Z",null,null,"","Miami Stadium","3rd"],
+  ["2026-07-19T19:00Z",null,null,"","New York New Jersey Stadium","Final"],
+];
+
+// ---- Played matches: direct ITV highlight video + final score ------------
+// Keyed by "HomeTeam|AwayTeam" (must match names above exactly).
+// vid = ITV Sport YouTube video id ("" = not linked yet -> channel fallback).
+// Add new lines here as each match finishes.
+const PLAYED = {
+  "Mexico|South Africa":        {vid:"i76IOd-mUq0", score:"2-0"},
+  "South Korea|Czechia":        {vid:"VliZkhC7yX4", score:"2-1"},
+  "Canada|Bosnia & Herzegovina":{vid:"_FgYDeaz0Yk", score:"1-1"},
+  "USA|Paraguay":               {vid:"jdnyNn9XsDc", score:"4-1"},
+  "Qatar|Switzerland":          {vid:"TomBXZ9lweQ", score:"1-1"},
+  "Brazil|Morocco":             {vid:"kJ278WtIULw", score:"1-1"},
+  "Haiti|Scotland":             {vid:"OHPWPVJNtpc", score:"0-1"},
+  "Australia|Turkiye":          {vid:"JA5q07Fple8", score:"2-0"},
+  "Germany|Curacao":            {vid:"",            score:"7-1"},
+};
+
+const STAGE_LABEL = {Group:"Group", R32:"Round of 32", R16:"Round of 16",
+  QF:"Quarter-final", SF:"Semi-final", "3rd":"Third place", Final:"Final"};
+
+// Highlights are generally available a few hours after kickoff. We treat a
+// match as "watchable" once this many hours have passed since kickoff.
+const HIGHLIGHT_DELAY_HRS = 2.5;
+
+function channelSearch(a,b){
+  const q = encodeURIComponent(`${a} ${b} highlights`);
+  return `https://www.youtube.com/@ITVSport/search?query=${q}`;
+}
+
+const revealed = new Set();   // per-match scores the user chose to reveal
+let firstLoad = true;         // auto-scroll to latest matches only on first render
+
+const list = document.getElementById('list');
+const searchEl = document.getElementById('search');
+const stageEl = document.getElementById('stage');
+const playedEl = document.getElementById('onlyPlayed');
+const scoresEl = document.getElementById('showScores');
+
+function render(){
+  const now = Date.now();
+  const term = searchEl.value.trim().toLowerCase();
+  const stage = stageEl.value;
+  const onlyPlayed = playedEl.checked;
+  const showScores = scoresEl.checked;
+
+  const fmtDay = new Intl.DateTimeFormat(undefined,{weekday:'long',day:'numeric',month:'long'});
+  const fmtTime = new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+
+  let days = {};   // dayKey -> {label, items:[]}
+  let latestTs = null;   // kickoff time of the most recent watchable match (scroll target)
+  MATCHES.forEach(m=>{
+    const [utc,a,b,grp,venue,st] = m;
+    const ko = new Date(utc);
+    const watchable = (now - ko.getTime())/3600000 >= HIGHLIGHT_DELAY_HRS;
+
+    if(stage && st!==stage) return;
+    if(onlyPlayed && !watchable) return;
+    if(term){
+      const hay = `${a||''} ${b||''} ${STAGE_LABEL[st]} ${grp}`.toLowerCase();
+      if(!hay.includes(term)) return;
+    }
+    const dayKey = ko.toISOString().slice(0,10) +
+      (ko.getHours()<6? '' : ''); // group by local date
+    const localDayKey = new Intl.DateTimeFormat('en-CA').format(ko); // YYYY-MM-DD local
+    if(!days[localDayKey]) days[localDayKey] = {label:fmtDay.format(ko), items:[], sort:ko.getTime()};
+    days[localDayKey].items.push({ko,a,b,grp,venue,st,watchable});
+    if(watchable) latestTs = Math.max(latestTs ?? 0, ko.getTime());
+  });
+
+  const keys = Object.keys(days).sort();
+  if(keys.length===0){ list.innerHTML='<div class="empty">No matches match your filter.</div>'; return; }
+
+  let html='';
+  keys.forEach(k=>{
+    const d = days[k];
+    html += `<div class="daygroup"><div class="dayhead">${d.label}</div>`;
+    d.items.sort((x,y)=>x.ko-y.ko).forEach(it=>{
+      const t = fmtTime.format(it.ko);
+      const key = it.a ? `${it.a}|${it.b}` : '';
+      const rec = it.a ? PLAYED[key] : null;
+      const scoreShown = rec && (showScores || revealed.has(key));
+
+      let teams;
+      if(!it.a){
+        teams = `<span style="color:var(--muted)">${STAGE_LABEL[it.st]} — teams TBD</span>`;
+      } else if(scoreShown){
+        const [h,aw] = rec.score.split('-');
+        teams = `${it.a} <b style="color:var(--accent)">${h}–${aw}</b> ${it.b}`;
+      } else {
+        teams = `${it.a} <span style="color:var(--muted)">v</span> ${it.b}`;
+      }
+
+      const stageBadge = it.st==='Group'
+        ? `<span class="badge">Group ${it.grp}</span>`
+        : `<span class="badge">${STAGE_LABEL[it.st]}</span>`;
+      // per-match reveal chip (only when a score exists and isn't already shown)
+      const revealChip = (rec && !scoreShown)
+        ? `<span class="reveal" data-reveal="${key}">Show score</span>` : '';
+
+      let action;
+      if(!it.watchable){
+        action = `<span class="pending">Not played yet</span>`;
+      } else if(rec && rec.vid){
+        action = `<a class="watch" href="https://www.youtube.com/watch?v=${rec.vid}" target="_blank" rel="noopener">ITV highlights</a>`;
+      } else if(it.a){
+        action = `<a class="watch" href="${channelSearch(it.a,it.b)}" target="_blank" rel="noopener">Find on ITV</a>`;
+      } else {
+        action = `<a class="watch" href="https://www.youtube.com/@ITVSport/videos" target="_blank" rel="noopener">ITV highlights</a>`;
+      }
+      const idAttr = (latestTs !== null && it.ko.getTime() === latestTs) ? ' id="latest"' : '';
+      html += `<div class="match ${it.watchable?'':'future'}"${idAttr}>
+        <div class="mtime"><div class="t">${t}</div></div>
+        <div class="mteams"><div class="vs">${teams}</div>
+          <div class="meta">${stageBadge}${it.venue} ${revealChip}</div></div>
+        ${action}
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  list.innerHTML = html;
+
+  // On first open, jump to the most recently played match.
+  if(firstLoad){
+    firstLoad = false;
+    const el = document.getElementById('latest');
+    if(el) el.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+}
+
+list.addEventListener('click', e=>{
+  const chip = e.target.closest('[data-reveal]');
+  if(!chip) return;
+  revealed.add(chip.getAttribute('data-reveal'));
+  render();
+});
+
+searchEl.addEventListener('input', render);
+stageEl.addEventListener('change', render);
+playedEl.addEventListener('change', render);
+scoresEl.addEventListener('change', render);
+render();
+</script>
+
+<!-- ===== Vercel Web Analytics ===================================
+     Cookieless visitor analytics (no consent banner needed).
+     Works automatically once the site is deployed on Vercel AND
+     Web Analytics is enabled in the project's "Analytics" tab.
+     The /_vercel/insights/script.js path is served by Vercel itself.
+============================================================== -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+
+</body>
+</html>
