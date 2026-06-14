@@ -1,0 +1,1 @@
+# spolier_free_world_cup_2026
